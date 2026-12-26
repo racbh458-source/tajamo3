@@ -193,18 +193,24 @@ function render(){
 function showList(){
   if(TAB==='الأداءات')return payList();
   var rows=DB[TAB].rows.filter(function(r){return match(r,Q[TAB])&&(TAB!=='الكسابة'||!NOCARD||!r[PHOTO[0]])}), html='';
-  rows.slice(0,150).forEach(function(r){
+  var seen={},nres=TAB==='الولادات'?Object.keys(rows.reduce(function(o,r){o[r['الكود']+'|'+campOf(r)]=1;return o},{})).length:rows.length;
+  rows.slice(0,TAB==='الولادات'?600:150).forEach(function(r){
     if(TAB==='الكسابة'){
       var has=r[PHOTO[0]]?'<span class="tag">🪪 البطاقة</span>':'';
       html+='<div class="card" onclick="fiche('+r._row+')"><div class="t">'+esc(r['الاسم'])+has+'</div><div class="s">'+esc(r['CIN'])+' · '+esc(r['الكود'])+' · '+esc(r['الصنف'])+' · '+esc(r['العدد المنتقى'])+' منتقاة · '+esc(r['الدوار'])+'</div></div>';
     }else if(TAB==='الولادات'){
-      html+='<div class="card" onclick="form(\'الولادات\','+r._row+')"><div class="pl"><div><div class="t">'+esc(r['الاسم'])+' <span class="tag">'+esc(r['الكود'])+'</span></div><div class="s">'+(cnt(r,RNG[0],RNG[1])?'♂ <bdi>'+esc(r[RNG[0]])+'–'+esc(r[RNG[1]])+'</bdi> ('+cnt(r,RNG[0],RNG[1])+')':'')+(cnt(r,RNG[2],RNG[3])?' · ♀ <bdi>'+esc(r[RNG[2]])+'–'+esc(r[RNG[3]])+'</bdi> ('+cnt(r,RNG[2],RNG[3])+')':'')+'</div><div class="s">'+esc(r['ملاحظات'])+'</div></div><b class="ok">'+esc(r['العدد'])+'</b></div></div>';
+      var gk=r['الكود']+'|'+campOf(r);if(seen[gk])return;seen[gk]=1;
+      var g=DB[TAB].rows.filter(function(x){return x['الكود']===r['الكود']&&campOf(x)===campOf(r)}),gm=0,gf=0,gt=0;
+      g.forEach(function(x){gm+=cnt(x,RNG[0],RNG[1]);gf+=cnt(x,RNG[2],RNG[3]);gt+=num(x['العدد'])});
+      var rg=function(a,b){return g.filter(function(x){return cnt(x,RNG[a],RNG[b])}).map(function(x){return '<bdi>'+esc(x[RNG[a]])+'–'+esc(x[RNG[b]])+'</bdi>'}).join('، ')};
+      html+='<div class="card" onclick="bOpen(\''+esc(r['الكود'])+'\','+campOf(r)+')"><div class="pl"><div><div class="t">'+esc(r['الاسم'])+' <span class="tag">'+esc(r['الكود'])+'</span></div>'+
+        (gm?'<div class="s">♂ '+gm+' ذكر: '+rg(0,1)+'</div>':'')+(gf?'<div class="s">♀ '+gf+' أنثى: '+rg(2,3)+'</div>':'')+'<div class="s">'+esc(r['ملاحظات'])+'</div></div><b class="ok">'+gt+'</b></div></div>';
     }else{
       var h=DB[TAB].head.filter(function(x){return x!=='الاسم'&&x!=='الكود'&&x!=='أرقام النعاج'}).map(function(x){return r[x]?esc(x)+': '+esc(r[x]):''}).filter(Boolean).join(' · ');
       html+='<div class="card" onclick="form(\''+TAB+'\','+r._row+')"><div class="t">'+esc(r['الاسم'])+' <span class="tag">'+esc(r['الكود'])+'</span></div><div class="s">'+h+'</div></div>';
     }
   });
-  $('list').innerHTML=(rows.length?'<div class="s" style="margin-bottom:6px;color:#6b7a70">'+rows.length+' نتيجة</div>':'<div class="loading">ما كاين والو</div>')+html;
+  $('list').innerHTML=(rows.length?'<div class="s" style="margin-bottom:6px;color:#6b7a70">'+nres+' نتيجة</div>':'<div class="loading">ما كاين والو</div>')+html;
 }
 
 /* ===== القائمة: خمسة أزرار، والباقي داخل «المزيد» ===== */
@@ -352,6 +358,10 @@ function birthsHead(){
   var Y={};rowsOf('الولادات').forEach(function(r){var y=campOf(r),o=Y[y]=Y[y]||{m:0,f:0,t:0,e:{}};o.m+=cnt(r,RNG[0],RNG[1]);o.f+=cnt(r,RNG[2],RNG[3]);o.t+=num(r['العدد']);o.e[r['الكود']]=1});
   return Object.keys(Y).sort().reverse().map(function(y){var o=Y[y];return '<div class="card"><div class="s">ولادات ترقيم '+pad(y,2)+'</div><div class="big">'+dh(o.t)+'</div><div class="s">♂ '+dh(o.m)+' ذكر · ♀ '+dh(o.f)+' أنثى · '+Object.keys(o.e).length+' كسابًا</div></div>'}).join('')+
     '<div id="imp"></div>';
+}
+function bOpen(code,y){
+  var g=rowsOf('الولادات').filter(function(x){return x['الكود']===code&&campOf(x)===y});if(g.length===1)return form('الولادات',g[0]._row);
+  openM('<h2>'+esc(g[0]['الاسم'])+'</h2><div class="s" style="color:var(--mut)">الأرقام غير متتابعة، لذلك سُجلت في '+g.length+' أسطر. اختر السطر لتعديله:</div>'+g.map(function(x){return '<div class="card" style="margin-top:8px" onclick="form(\'الولادات\','+x._row+')"><div class="s">'+(cnt(x,RNG[0],RNG[1])?'♂ <bdi>'+x[RNG[0]]+'–'+x[RNG[1]]+'</bdi> ':'')+(cnt(x,RNG[2],RNG[3])?'♀ <bdi>'+x[RNG[2]]+'–'+x[RNG[3]]+'</bdi>':'')+'</div><div class="t">'+esc(x['العدد'])+'</div></div>'}).join('')+'<button class="btn lite" style="width:100%;margin-top:8px" onclick="closeM()">إغلاق</button>');
 }
 function impUI(){var c={};rowsOf('الولادات').forEach(function(r){if(campOf(r)===26)c[r['الكود']]=1});if(Object.keys(c).length>=144)return;kvGet('IMP_DONE').then(function(d){if($('imp')&&d!==IMP_ID&&!IMPN)$('imp').innerHTML='<div class="card al"><div class="t">📥 ولادات ملفات «2027 final»</div><div class="s">يستورد التطبيق أرقام الولادات لكل كساب من الدرايف. اترك التطبيق مفتوحًا حتى يكتمل (بضع دقائق).</div><button class="btn" style="width:100%;margin-top:8px" onclick="impRun()">استيراد الولادات</button></div>'})}
 function impRun(){
