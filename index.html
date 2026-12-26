@@ -353,7 +353,7 @@ function birthsHead(){
   return Object.keys(Y).sort().reverse().map(function(y){var o=Y[y];return '<div class="card"><div class="s">ولادات ترقيم '+pad(y,2)+'</div><div class="big">'+dh(o.t)+'</div><div class="s">♂ '+dh(o.m)+' ذكر · ♀ '+dh(o.f)+' أنثى · '+Object.keys(o.e).length+' كسابًا</div></div>'}).join('')+
     '<div id="imp"></div>';
 }
-function impUI(){kvGet('IMP_DONE').then(function(d){if($('imp')&&d!==IMP_ID&&!IMPN)$('imp').innerHTML='<div class="card al"><div class="t">📥 ولادات ملفات «2027 final»</div><div class="s">يستورد التطبيق أرقام الولادات لكل كساب من الدرايف. اترك التطبيق مفتوحًا حتى يكتمل (بضع دقائق).</div><button class="btn" style="width:100%;margin-top:8px" onclick="impRun()">استيراد الولادات</button></div>'})}
+function impUI(){var c={};rowsOf('الولادات').forEach(function(r){if(campOf(r)===26)c[r['الكود']]=1});if(Object.keys(c).length>=144)return;kvGet('IMP_DONE').then(function(d){if($('imp')&&d!==IMP_ID&&!IMPN)$('imp').innerHTML='<div class="card al"><div class="t">📥 ولادات ملفات «2027 final»</div><div class="s">يستورد التطبيق أرقام الولادات لكل كساب من الدرايف. اترك التطبيق مفتوحًا حتى يكتمل (بضع دقائق).</div><button class="btn" style="width:100%;margin-top:8px" onclick="impRun()">استيراد الولادات</button></div>'})}
 function impRun(){
   if(!navigator.onLine){toast('يلزم الاتصال بالإنترنت');return}
   if(IMPN)return;IMPN=1;$('imp').innerHTML='<div class="card al"><div class="t" id="impt">جارٍ التحضير…</div><div class="yb"><i><em id="impb" style="width:0"></em></i></div></div>';
